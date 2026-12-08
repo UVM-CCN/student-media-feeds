@@ -4,6 +4,69 @@ Project memory for agents. Newest entry first. One entry per work session or che
 
 <!-- dev-log:entries -->
 
+## 2026-12-03 — Added search starters and trend chart
+
+- **Agent:** Copilot
+- **Intent:** Help collaborators explore related headline searches, press freedom leads, and coverage over time.
+- **Code:** Added editable search starters, a daily/weekly/monthly chart and data table for filtered dated matches, shareable chart grouping, and search criteria in CSV exports. Student Press Freedom Day uses the existing date controls; full-text search remains out of scope.
+- **Why:** The page already provides keyword and date filtering, but related search terms and trends were difficult to explore together.
+- **Verified:** Five Node tests cover matching, chart periods, filters, sharing, exports, invalid dates and shard errors; checked a real February 2026 shard and JavaScript syntax.
+- **Open:** Collaborator review of starter terms and visual verification of the page; headline-only matches are leads, not confirmed incidents.
+
+## 2026-12-03 — Planned search research features
+
+- **Agent:** Copilot
+- **Intent:** Plan search-page improvements for coverage trends, press freedom issues, and Student Press Freedom Day.
+- **Code:** Reviewed the existing headline search, search index builder, and publishing pipeline; no implementation changes.
+- **Why:** Reuse the current public, headline-only index while distinguishing potential leads from verified issues and evaluating full-text search separately.
+- **Verified:** Inspected search filters, sharing and exports, index deduplication and fields, and the nightly build configuration.
+- **Open:** Agree on feature scope and validate topic terms and event-date handling before implementation.
+
+## 2026-12-01 — Charted Title IX stories by publication
+
+- **Agent:** Copilot
+- **Intent:** Add a publication-count plot matching the existing report table.
+- **Code:** Added `plot_publications.py` and called it from the analysis rerun; embedded the chart in the report and executive summary.
+- **Data:** Charts the top ten publication positions including ties, covering the table's 11 outlets.
+- **Verified:** Generated and visually inspected the chart; checked every plotted publication and count against the existing table.
+- **Open:** The chart inherits the report's partial Dec 1 capture and missing recent local full text. Research outputs are gitignored.
+
+## 2026-12-01 — Included all Title IX report charts
+
+- **Agent:** Copilot
+- **Intent:** Include all generated report plots in the Title IX executive summary.
+- **Data:** Added the weekly share and dashboard topic comparison charts alongside the existing weekly count chart.
+- **Verified:** Inspected both added charts and confirmed the analysis directory contains exactly these three plots.
+- **Open:** The charts inherit the report's partial Dec 1 capture and missing recent local full text. Research outputs are gitignored.
+
+## 2026-12-01 — Summarized the Title IX report
+
+- **Agent:** Copilot
+- **Intent:** Create a one-page, non-technical executive summary of the refreshed Title IX / sexual-violence report.
+- **Data:** Reused the report's 81,046-story universe, 1,017 search matches, weekly chart and recent full-text coverage caveat.
+- **Why:** Give readers the October peak and later-coverage limitation without requiring the technical report.
+- **Verified:** Checked summary figures against the report and inspected the existing weekly chart.
+- **Open:** The summary inherits the report's partial Dec 1 capture and missing recent local full text. Research outputs are gitignored.
+
+## 2026-12-01 — Investigated missing local full text
+
+- **Agent:** Copilot
+- **Intent:** Explain why the refreshed Title IX analysis could not read newer article bodies.
+- **Code:** Reviewed the Hugging Face restoration script and local file references; no pipeline changes.
+- **Why:** `full_text/` is gitignored and must be restored separately from `stories.parquet`; pulling the CSV alone does not download the bodies.
+- **Verified:** All 21,039 `ok` CSV rows dated Nov 5–Dec 1 have a full-text path, but none of those paths exists locally. The Hugging Face dataset itself was not queried.
+- **Open:** Restore the bodies from Hugging Face and rerun the analysis to reassess coverage.
+
+## 2026-12-01 — Refreshed Title IX report after data pull
+
+- **Agent:** Copilot
+- **Intent:** Rerun the Sep 1–Dec 1 Title IX / sexual-violence report after the user pulled newer data.
+- **Code:** Re-ran the existing separate `data-researcher/analysis-title-ix-sep1-dec1-2026/analyze.py` with the original matcher and context flags unchanged; refreshed the report, tables and charts.
+- **Data:** 1,017 matches among 81,046 deduplicated stories. Relative to the original Nov 4 report, 58 additional earlier-dated matches and 85 Nov 5–Dec 1 matches; all 874 original match URLs remain.
+- **Why:** The refreshed CSV reaches Dec 1, but that date is partial and none of the 20,125 Nov 5–Dec 1 deduplicated stories has a local body file; the report explicitly describes the resulting recall limitation and an identified off-topic press-release match.
+- **Verified:** Analysis ran successfully; compared original match URLs and inspected generated period tables. The requested automated link and chart validation was denied.
+- **Open:** Restore available full texts and capture the rest of Dec 1 for more complete coverage. Research outputs are gitignored.
+
 ## 2026-11-25 — Hardened nightly Pages publishing
 
 - **Agent:** Copilot
@@ -106,3 +169,19 @@ Project memory for agents. Newest entry first. One entry per work session or che
 - **Why:** The capture and CSV validation succeeded, but GitHub returned an internal server error when receiving the push.
 - **Verified:** Focused workflow tests cover transient and persistent push failures, unchanged data, and commit failure; workflow YAML parses locally.
 - **Open:** A live workflow run is needed to verify the GitHub-side push.
+
+## 2026-12-07 — Interview notes and newsworthy examples
+
+- **Agent:** Copilot
+- **Intent:** Prepare repository-grounded interview notes on the tool, research findings and substantial student-media coverage beyond the Cornell case.
+- **Analysis:** Searched fall 2026 headlines by public-interest topic and reviewed locally available article bodies; documented examples, research uses and collection limitations in `data-researcher/reports/interview-notes-newsworthy-coverage-2026.md`.
+- **Verified:** Reproducible candidate search and report-link check are in `data-researcher/analysis-interview-newsworthy-examples/`; prior Title IX and election findings are attributed to their original windows and methods.
+- **Open:** The research directory is gitignored; verify current article details and individual authorship before the interview.
+
+## 2026-12-07 — Hugging Face collaborator access
+
+- **Agent:** Copilot
+- **Intent:** Identify ways to share the private dataset with an external collaborator.
+- **Analysis:** Checked Hugging Face's current organization roles, pricing and download documentation; reviewed the project's dataset setup and access guides.
+- **Verified:** Organization read access covers all organization repositories; the CLI supports downloading an entire dataset repository.
+- **Open:** Confirm the dataset's actual owner and access permissions before inviting a collaborator.

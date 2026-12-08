@@ -316,6 +316,18 @@ the day drawer reuses `D.source_flags` to narrow its (corpus-wide) headline samp
 to the selected cohort. Cohorts overlap — an HBCU land-grant appears in both — and
 stories whose institution could not be matched appear only under All.
 
+### `student-media-tracker/search.html`
+
+The unlisted search page reads the monthly search shards produced by
+`build_dashboard_data.py`. Search starters supply editable keyword alternatives;
+they do not automatically change the date range. The time series counts the
+filtered dated matches by day, Monday–Sunday week, or month, and its table shows
+the exact counts. Undated matches are excluded from the series, and changes in
+feed coverage or incomplete periods can affect comparisons. The page searches
+headlines and publication names, not article bodies; matches are leads to review.
+CSV exports include the search filters alongside each story.
+Run `node --test tests/test_search.js` for the search and trend tests.
+
 ---
 
 ## Benchmark lists (manual, occasional)

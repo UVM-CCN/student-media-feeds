@@ -333,6 +333,15 @@
   #tip .tl { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note { color: var(--ink-2); font-size: .78rem; margin-top: 10px; max-width: 140ch; }
 
+  .faq { margin-top: 32px; max-width: 90ch; }
+  .faq h2 { font-size: 1.2rem; margin-bottom: 12px; }
+  .faq details { border-top: 1px solid var(--border); padding: 12px 0; }
+  .faq details:last-child { border-bottom: 1px solid var(--border); }
+  .faq summary { cursor: pointer; font-weight: 600; }
+  .faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .faq p { color: var(--ink-2); margin: 8px 0 0; }
+  .faq a { color: var(--uvm-green); }
+
   .site-footer { margin: 24px 0 0; padding: 20px 16px; background: #E4E3E0; border-top: 1px solid var(--border);
                  display: block; width: 100%; box-sizing: border-box; text-align: center;
                  font-size: .8rem; color: var(--ink-2); }
@@ -356,7 +365,7 @@
 <div class="wrap">
   <header>
     <p>Student journalists are publishing new stories every day. This dashboard tracks as many publications as possible in our student media database to show how coverage of certain topics is changing over time.
-       Every story is assigned to one of ten topics by a frozen model, so topics can be compared from day to day.</p>
+       Stories with usable text are assigned to one of ten topics by a frozen model, so topics can be compared from day to day.</p>
     <div class="meta" id="meta"></div>
   </header>
 
@@ -455,6 +464,34 @@
   </div>
 
   <p class="note" id="footnote"></p>
+
+  <section class="faq" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Frequently asked questions</h2>
+    <details>
+      <summary>How often is the data updated?</summary>
+      <p>We collect new stories throughout the day and rebuild the dashboard nightly. Updates can be delayed if a collection or publishing run fails. New stories may also take longer to receive a topic while their text is being processed. The dashboard's build time appears at the top of the page.</p>
+    </details>
+    <details>
+      <summary>Why were these topics chosen?</summary>
+      <p>We used a topic model to group similar stories in the collected text into ten broad topics, then gave those groups descriptive names. The groups reflect patterns in the stories available when the model was trained, rather than a list of every subject student journalists cover. The model stays fixed between retraining so its categories can be compared over time. We used <a href="https://maartengr.github.io/BERTopic/index.html">BERTopic</a> as our topic modeling tool.</p>
+    </details>
+    <details>
+      <summary>What if a story covers more than one topic?</summary>
+      <p>A story may cover several subjects, but the model assigns it to the single topic that best matches its text. It is counted only in that topic, so the categories cannot capture every aspect of a story.</p>
+    </details>
+    <details>
+      <summary>Are topic assignments always accurate?</summary>
+      <p>No. Assignments are automatic and can miss context or place a story in a surprising category. Stories without usable extracted text may not receive a topic at all. Read the original stories when interpreting a trend.</p>
+    </details>
+    <details>
+      <summary>Why might a publication or story be missing?</summary>
+      <p>We track many student publications, but not every outlet or story. Feed availability, collection errors, and limits on how many recent items a feed exposes can leave gaps. Older coverage is especially incomplete. <a href="mailto:bcooley@uvm.edu">Contact us</a> to suggest a publication or report a problem.</p>
+    </details>
+    <details>
+      <summary>How should I interpret changes in the charts?</summary>
+      <p>Raw counts depend on how many outlets and stories we collect as well as what they cover. A topic's share is its portion of the classified stories on a given day, not a measure of all student journalism. Small samples and gaps in collection can make comparisons less reliable.</p>
+    </details>
+  </section>
 </div>
 
 <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawerTopic">
