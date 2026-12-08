@@ -78,6 +78,8 @@
   .seggroup button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   .presets { display: flex; flex-wrap: wrap; gap: 6px; }
   .check { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--ink-2); }
+  .starters { margin-top: 12px; }
+  .starters .lbl { display: block; font-size: .74rem; color: var(--ink-2); margin-bottom: 5px; }
 
   /* topic chips double as the per-topic match count */
   .topics { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -97,6 +99,15 @@
   .status .sub { color: var(--ink-2); font-size: .85rem; }
   .status .right { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--ink-2); }
   .loading { color: var(--accent); font-size: .85rem; }
+
+  .trend .row { align-items: center; justify-content: space-between; }
+  .trend h2 { margin: 0; }
+  #trendChart { overflow-x: auto; }
+  .trend svg { display: block; width: 100%; min-width: 600px; height: auto; margin-top: 8px; }
+  .trend svg text { fill: var(--ink-2); font: 12px var(--mono); }
+  .trend details { margin-top: 8px; font-size: .8rem; color: var(--ink-2); }
+  .trend summary { cursor: pointer; }
+  .trend-table { max-height: 240px; overflow: auto; margin-top: 8px; }
 
   table { width: 100%; border-collapse: collapse; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
   th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--grid); vertical-align: top; font-size: .88rem; }
@@ -127,6 +138,11 @@
     .field, .grow { flex-basis: 100%; }
     .field:has(> input[type="date"]) { flex-basis: auto; }
     .status .right { margin-left: 0; }
+    .trend-table table { display: table; }
+    .trend-table thead { display: table-header-group; }
+    .trend-table tbody { display: table-row-group; }
+    .trend-table tr { display: table-row; }
+    .trend-table th, .trend-table td { display: table-cell; width: auto; }
   }
 </style>
 </head>
@@ -146,7 +162,8 @@
         <label for="q">Keywords</label>
         <input id="q" type="search" placeholder='e.g. housing "student fees" -football' autocomplete="off">
         <div class="hint">Use <code>"quotes"</code> for an exact phrase and <code>-word</code> to exclude a word.
-          Words match their beginnings, so <code>protest</code> also finds “protesters”.</div>
+          Words match their beginnings, so <code>protest</code> also finds “protesters”.
+          To include related terms, enter each term or quoted phrase and choose “Any word”.</div>
       </div>
       <div class="field">
         <span class="lbl">Match</span>
@@ -160,6 +177,17 @@
         <input id="pub" type="text" list="publist" placeholder="Any publication" autocomplete="off">
         <datalist id="publist"></datalist>
       </div>
+    </div>
+
+    <div class="starters">
+      <span class="lbl">Search starters</span>
+      <div class="presets" id="starters">
+        <button class="btn" data-query='flock "license plate reader" "license-plate reader" "automated license plate" ALPR'>Flock / license-plate readers</button>
+        <button class="btn" data-query='"title ix" "title 9"'>Title IX</button>
+        <button class="btn" data-query='censorship censored "public records" "open records" "records request" "freedom of information" FOIA "press freedom" "press rights" "free press" "student press" "student journalist" "student newspaper" "prior restraint" "prior review" "newspaper adviser" "newspaper advisor" "adviser fired" "advisor fired" libel'>Press freedom / legal issues</button>
+        <button class="btn" data-query='"student press freedom day" "student press freedom" "press freedom day"'>Student Press Freedom Day</button>
+      </div>
+      <div class="hint">A starter replaces the keywords and matches any listed term. Edit the terms and dates as needed; matches are leads to review, not confirmed issues.</div>
     </div>
 
     <div class="row" style="margin-top:14px">
@@ -208,6 +236,27 @@
     </span>
   </div>
 
+  <section class="panel trend" aria-label="Stories over time">
+    <div class="row">
+      <h2>Matching stories over time</h2>
+      <div class="field">
+        <label for="interval">Group by</label>
+        <select id="interval">
+          <option value="day">Day</option>
+          <option value="week" selected>Week (Monday–Sunday)</option>
+          <option value="month">Month</option>
+        </select>
+      </div>
+    </div>
+    <p class="hint">Counts reflect the current search and filters. Undated stories are excluded. Changes in collected publications and incomplete periods can affect trends; zero means no indexed matches, not necessarily no coverage.</p>
+    <div id="trendChart"></div>
+    <div class="hint" id="trendStatus" role="status"></div>
+    <details id="trendDetails" hidden>
+      <summary>View chart data as a table</summary>
+      <div class="trend-table"><table><thead><tr><th>Period start</th><th>Period end</th><th>Stories</th></tr></thead><tbody id="trendRows"></tbody></table></div>
+    </details>
+  </section>
+
   <table>
     <thead><tr><th>Date</th><th>Headline</th><th>Publication</th><th>Topic</th></tr></thead>
     <tbody id="results"></tbody>
@@ -246,6 +295,7 @@
 </div>
 
 <script src="search/index.js"></script>
+<script src="search-helpers.js"></script>
 <script>
 (function () {
   "use strict";
@@ -259,6 +309,11 @@
   if (!IDX) {
     $("count").textContent = "Search data not found";
     $("countsub").textContent = "Run scripts/build_dashboard_data.py to generate search/.";
+    return;
+  }
+  if (!window.SearchHelpers) {
+    $("count").textContent = "Search tools not found";
+    $("countsub").textContent = "Check that search-helpers.js is available.";
     return;
   }
 
@@ -276,7 +331,7 @@
   var state = {
     q: "", mode: "all", pub: "", from: "", to: "", undated: false,
     topics: new Set(topicIds), sort: "new",
-    size: 25, method: "spread", seed: 1
+    size: 25, method: "spread", seed: 1, interval: "week"
   };
   var shown = PAGE;
   var matches = [];        // rows passing every filter, sorted
@@ -284,24 +339,7 @@
   var pending = {};        // month -> Promise
 
   // ---- text matching --------------------------------------------------
-  function norm(s) {
-    return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-            .replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
-  }
-  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-
-  // Terms match at a word start: "art" finds "artist" but not "start".
-  function parseQuery(q) {
-    var inc = [], exc = [], re = /(-?)"([^"]+)"|(-?)(\S+)/g, m;
-    q = norm(q);
-    while ((m = re.exec(q))) {
-      var neg = m[1] || m[3], text = (m[2] || m[4] || "").trim();
-      if (!text || text === "-") continue;
-      var rx = new RegExp("(^|[^a-z0-9])" + escapeRe(text).replace(/\s+/g, "\\s+"), "i");
-      (neg ? exc : inc).push({ text: text, rx: rx, phrase: !!m[2] });
-    }
-    return { inc: inc, exc: exc };
-  }
+  var norm = SearchHelpers.norm, parseQuery = SearchHelpers.parseQuery;
 
   // ---- shard loading --------------------------------------------------
   // Script injection rather than fetch so the page also works opened from disk.
@@ -313,7 +351,7 @@
       s.src = "search/" + month + ".js";
       s.onload = function () {
         var raw = (window.SEARCH_SHARDS || {})[month];
-        if (!raw) { reject(new Error("empty shard " + month)); return; }
+        if (!raw) { delete pending[month]; reject(new Error("empty shard " + month)); return; }
         shards[month] = raw.rows.map(function (r) {
           var src = raw.src[r[2]];
           return {
@@ -348,17 +386,31 @@
       var label = need.length === 1 ? need[0] : need.length + " months";
       $("loading").textContent = "Loading " + label + "…";
       $("loading").hidden = false;
+      matches = [];
+      $("count").textContent = "Loading stories…";
+      $("countsub").textContent = "";
+      $("results").innerHTML = "";
+      $("empty").hidden = true;
+      $("more").hidden = true;
+      renderExport();
+      $("trendChart").innerHTML = "";
+      $("trendDetails").hidden = true;
+      $("trendStatus").textContent = "Loading chart data…";
     }
     Promise.all(need.map(loadShard)).then(function () {
       if (id !== runId) return;
       $("loading").hidden = true;
       filter();
     }, function (err) {
+      if (id !== runId) return;
       $("loading").textContent = "Error: " + err.message;
+      $("count").textContent = "Search unavailable";
+      $("trendStatus").textContent = "Chart unavailable: " + err.message;
     });
   }
 
   function filter() {
+    if (monthsInRange().some(function (m) { return !shards[m]; })) { run(); return; }
     var q = parseQuery(state.q);
     var pubQ = norm(state.pub.trim());
     var from = state.from || "0000", to = state.to || "9999";
@@ -384,19 +436,13 @@
     renderPubList(pubs);
     renderTopics(topicCounts);
     renderResults(q);
+    renderTrend(pool);
     renderExport();
     writeHash();
   }
 
   function matchText(hay, q) {
-    for (var j = 0; j < q.exc.length; j++) if (q.exc[j].rx.test(hay)) return false;
-    if (!q.inc.length) return true;
-    if (state.mode === "any") {
-      for (var k = 0; k < q.inc.length; k++) if (q.inc[k].rx.test(hay)) return true;
-      return false;
-    }
-    for (var n = 0; n < q.inc.length; n++) if (!q.inc[n].rx.test(hay)) return false;
-    return true;
+    return SearchHelpers.matchText(hay, q, state.mode);
   }
 
   function sortRows(rows) {
@@ -476,6 +522,63 @@
   function rangeText() {
     var f = state.from ? fmtDate(state.from) : "earliest", t = state.to ? fmtDate(state.to) : "latest";
     return f + " – " + t + (state.undated ? " (plus undated)" : "");
+  }
+
+  function renderTrend(pool) {
+    var earliest = "", latest = "";
+    pool.forEach(function (s) {
+      if (!s.date) return;
+      if (!earliest || s.date < earliest) earliest = s.date;
+      if (!latest || s.date > latest) latest = s.date;
+    });
+    var from = state.from || earliest, to = state.to || latest;
+    var lastMonth = months[months.length - 1];
+    var endOfIndex = new Date(Date.UTC(+lastMonth.slice(0, 4), +lastMonth.slice(5, 7), 0)).toISOString().slice(0, 10);
+    if (shards[lastMonth]) {
+      var latestIndexDate = "";
+      shards[lastMonth].forEach(function (s) {
+        if (s.date > latestIndexDate) latestIndexDate = s.date;
+      });
+      if (latestIndexDate) endOfIndex = latestIndexDate;
+    }
+    if (from && from < firstDay) from = firstDay;
+    if (to && to > endOfIndex) to = endOfIndex;
+    var series = SearchHelpers.buildSeries(matches, from, to, state.interval);
+    var chart = $("trendChart"), details = $("trendDetails");
+    if (!series.length) {
+      chart.innerHTML = "";
+      details.hidden = true;
+      $("trendStatus").textContent = "No dated range available for the chart.";
+      return;
+    }
+    var width = 1000, height = 220, left = 55, right = 18, top = 15, bottom = 40;
+    var plotWidth = width - left - right, plotHeight = height - top - bottom;
+    var max = Math.max.apply(null, series.map(function (p) { return p.count; })) || 1;
+    function x(i) { return left + (series.length === 1 ? plotWidth / 2 : i * plotWidth / (series.length - 1)); }
+    function y(n) { return top + plotHeight - n / max * plotHeight; }
+    var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Matching stories by ' +
+      state.interval + '. Exact counts are available in the chart data table.">';
+    [0, max].forEach(function (n) {
+      svg += '<line x1="' + left + '" x2="' + (width - right) + '" y1="' + y(n) + '" y2="' + y(n) +
+        '" stroke="#e1e0d9"/><text x="' + (left - 8) + '" y="' + (y(n) + 4) + '" text-anchor="end">' + n + '</text>';
+    });
+    var points = series.map(function (p, i) { return x(i) + "," + y(p.count); }).join(" ");
+    svg += '<polyline fill="none" stroke="#1e88e5" stroke-width="2.5" points="' + points + '"/>';
+    if (series.length === 1) svg += '<circle cx="' + x(0) + '" cy="' + y(series[0].count) + '" r="4" fill="#1e88e5"/>';
+    var tickCount = Math.min(5, series.length);
+    for (var i = 0; i < tickCount; i++) {
+      var index = tickCount === 1 ? 0 : Math.round(i * (series.length - 1) / (tickCount - 1));
+      svg += '<text x="' + x(index) + '" y="' + (height - 10) + '" text-anchor="' +
+        (tickCount === 1 ? "middle" : i === 0 ? "start" : i === tickCount - 1 ? "end" : "middle") +
+        '">' + esc(series[index].start) + '</text>';
+    }
+    chart.innerHTML = svg + '</svg>';
+    $("trendRows").innerHTML = series.map(function (p) {
+      return "<tr><td>" + esc(p.start) + "</td><td>" + esc(p.end) + "</td><td>" + p.count.toLocaleString() + "</td></tr>";
+    }).join("");
+    details.hidden = false;
+    $("trendStatus").textContent = "Chart covers " + fmtDate(from) + " – " + fmtDate(to) +
+      ". First and last periods may be partial.";
   }
 
   var topicsBuilt = false;
@@ -586,8 +689,13 @@
   }
 
   function downloadCSV() {
-    var rows = [["date", "headline", "publication", "topic", "url"]];
-    sample().forEach(function (s) { rows.push([s.date, s.title, s.source, topicLabel(s.topic), s.link]); });
+    var rows = [["date", "headline", "publication", "topic", "url", "search_keywords", "match_mode",
+                 "publication_filter", "date_from", "date_to", "include_undated", "selected_topics"]];
+    var selectedTopics = topicIds.filter(function (t) { return state.topics.has(t); }).map(topicLabel).join("; ");
+    sample().forEach(function (s) {
+      rows.push([s.date, s.title, s.source, topicLabel(s.topic), s.link, state.q, state.mode,
+                 state.pub, state.from, state.to, state.undated ? "yes" : "no", selectedTopics]);
+    });
     var body = "﻿" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n";
     var slug = norm(state.q).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "stories";
     var a = document.createElement("a");
@@ -657,17 +765,23 @@
       p.set("topics", topicIds.filter(function (t) { return state.topics.has(t); }).join(",") || "none");
     }
     if (state.sort !== "new") p.set("sort", state.sort);
+    if (state.interval !== "week") p.set("interval", state.interval);
     history.replaceState(null, "", "#" + p.toString());
   }
 
   function readHash() {
     var p = new URLSearchParams(location.hash.slice(1));
-    var valid = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : ""; };
+    var valid = function (d) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return "";
+      var date = new Date(d + "T00:00:00Z");
+      return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === d ? d : "";
+    };
     state.q = p.get("q") || "";
     state.mode = p.get("mode") === "any" ? "any" : "all";
     state.pub = p.get("pub") || "";
     state.undated = p.get("undated") === "1";
     state.sort = ["new", "old", "pub"].indexOf(p.get("sort")) >= 0 ? p.get("sort") : "new";
+    state.interval = ["day", "week", "month"].indexOf(p.get("interval")) >= 0 ? p.get("interval") : "week";
     if (p.has("topics")) {
       var t = p.get("topics");
       state.topics = new Set(t === "none" ? [] : t.split(",").map(Number).filter(function (x) { return topicIds.indexOf(x) >= 0; }));
@@ -697,6 +811,7 @@
     $("sort").value = state.sort;
     $("size").value = state.size;
     $("method").value = state.method;
+    $("interval").value = state.interval;
     Array.prototype.forEach.call($("mode").children, function (b) {
       b.setAttribute("aria-pressed", b.dataset.v === state.mode ? "true" : "false");
     });
@@ -706,6 +821,10 @@
   function later(fn) { clearTimeout(debounce); debounce = setTimeout(fn, 180); }
 
   $("q").addEventListener("input", function () { state.q = this.value; later(filter); });
+  $("starters").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    state.q = b.dataset.query; state.mode = "any"; syncControls(); filter();
+  });
   $("pub").addEventListener("input", function () { state.pub = this.value; later(filter); });
   $("mode").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
@@ -721,6 +840,7 @@
   $("allTopics").addEventListener("click", function () { state.topics = new Set(topicIds); filter(); });
   $("noTopics").addEventListener("click", function () { state.topics = new Set(); filter(); });
   $("sort").addEventListener("change", function () { state.sort = this.value; sortRows(matches); shown = PAGE; renderResults(); writeHash(); });
+  $("interval").addEventListener("change", function () { state.interval = this.value; filter(); });
   $("more").addEventListener("click", function () { shown += PAGE; renderResults(); });
   $("size").addEventListener("input", function () { state.size = Math.max(1, parseInt(this.value, 10) || 1); renderExport(); });
   $("method").addEventListener("change", function () { state.method = this.value; renderExport(); });
